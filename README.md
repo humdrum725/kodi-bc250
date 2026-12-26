@@ -8,10 +8,10 @@ no USB drive, no second system.
 
 | | Result |
 |---|---|
-| Hades look and Plex | Works. Signed in and played a film from a home server; one other film did not open, cause not known yet |
+| Hades look and Plex | Works. Signed in and played three films from a home server |
 | Dolby Vision, profile 8.1, 4K60 | Works. One 25 s clip: the TV switched to Dolby Vision, 5 of about 1,500 frames came late |
 | TV remote (HDMI-CEC) through the adapter and receiver | Works with the LG remote |
-| Dolby Atmos (DD+) and TrueHD passthrough | DD+ Atmos works: the receiver shows "Dolby Atmos - DD+". TrueHD: not tested with this build |
+| Dolby Atmos (DD+) and TrueHD passthrough | DD+ Atmos works: the receiver shows "Dolby Atmos - DD+". TrueHD Atmos works too: "Dolby Atmos - TrueHD". DTS-HD MA is sent as it is; what the receiver showed was not noted |
 
 ## What you need
 
