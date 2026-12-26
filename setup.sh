@@ -34,6 +34,6 @@ G=storage/.kodi/userdata/guisettings.xml; mkdir -p "${G%/*}"      # first start 
 A=${XDG_DATA_HOME:-$HOME/.local/share}/applications; mkdir -p "$A"      # the entry in the desktop's app menu
 printf '%s\n' '[Desktop Entry]' 'Type=Application' "Name=${KODI_BC250_NAME:-Kodi BC-250}" 'Comment=Films with Dolby Vision and Atmos' \
   "Exec=$D/start-kodi.sh" "Icon=$D/artwork/icon.png" 'Terminal=false' 'Categories=AudioVideo;Video;Player;' > "$A/kodi-bc250.desktop"
-install -m755 "$HERE/kodi-sandbox.sh" "$HERE/start-kodi.sh" "$D/"
+install -m755 "$HERE/kodi-sandbox.sh" "$HERE/start-kodi.sh" "$HERE/steam-pause.sh" "$D/"
 if "$D/kodi-sandbox.sh" --probe /usr/lib/ld-linux-x86-64.so.2 --list /usr/lib/kodi/kodi.bin | grep 'not found'; then echo "Kodi misses the libraries above"; exit 1; fi
 echo "Ready. Check:  $D/start-kodi.sh --check"; echo "Once:   sudo $HERE/install-system.sh"; echo "Start:  $D/start-kodi.sh"

@@ -70,6 +70,8 @@ but not your home folder.
 
 ## Limits
 
+- **Steam is paused while Kodi is open, and so are its downloads.** Steam reads the controller directly, so your buttons would also move
+  around in its hidden menu and could close Kodi. Steam continues as soon as Kodi closes.
 - **Atmos after a pause:** the sound comes back about a second after the picture. My Denon stayed silent after a pause until Kodi
   opened the sound output again, so a small helper (`addon/`) lets go of the output during a pause and opens it again on resume.
 - **The processor decodes the video.** A 4K60 test clip played without dropped frames;
