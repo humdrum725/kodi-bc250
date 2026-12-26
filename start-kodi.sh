@@ -27,6 +27,7 @@ while systemctl is-active -q $UNIT; do sleep 1 & wait $!; done
 # "Quit to ..." in Kodi's power menu: the session that Kodi was started from is back now; switch if the other one was chosen
 to=; for f in desktop gamemode; do [ -e "$S/storage/.quit-to-$f" ] && to=$f; done; rm -f "$S"/storage/.quit-to-*
 here=desktop; systemctl --user is-active -q gamescope-session.target && here=gamemode
+echo "Kodi ended; session: $here, wanted: ${to:-no choice}" | systemd-cat -t kodi-bc250
 if [ -n "$to" ] && [ "$to" != "$here" ] && command -v steamos-session-select >/dev/null; then
   for i in $(seq 20); do [ "$(cat /sys/class/tty/tty0/active)" != tty9 ] && break; sleep 0.5; done; sleep 2
   [ $to = desktop ] && m=plasma || m=gamescope

@@ -49,9 +49,11 @@ for c in ('Powerdown()', 'AlarmClock(shutdowntimer,Shutdown())', 'Suspend()', 'H
 old = re.search(r'[ \t]*<item>\s*<label>\$LOCALIZE\[13012\]</label>\s*<onclick>Quit\(\)</onclick>\s*<visible>System.ShowExitButton</visible>\s*</item>\n', s)
 if not old: sys.exit('power menu: Exit not found; made for another version?')
 T = '\t' * 5
-item = lambda label, to: f'{T}<item>\n{T}\t<label>{label}</label>\n{T}\t<onclick>System.Exec(/bin/touch /storage/.quit-to-{to})</onclick>\n{T}\t<onclick>Quit()</onclick>\n{T}</item>\n'
+item = lambda label, to: f'{T}<item>\n{T}\t<label>{label}</label>\n{T}\t<onclick>RunScript(/storage/.quit-to.py,{to})</onclick>\n{T}</item>\n'
 s = s.replace(old[0], item('Quit to desktop', 'desktop') + (item('Quit to Steam Gaming Mode', 'gamemode') if shutil.which('steamos-session-select') else ''))
 put(rel, s.encode())
+os.makedirs(D + '/storage', exist_ok=True)      # Kodi's own System.Exec leaves nothing behind here, so a script writes the note and then ends Kodi
+open(D + '/storage/.quit-to.py', 'w').write("import sys, xbmc\nopen('/storage/.quit-to-' + sys.argv[1], 'w').close()\nxbmc.executebuiltin('Quit()')\n")
 for f, rel in (('splash.jpg', '/media/splash.jpg'), ('about.png', '/media/about/hades.png'), ('vendor.png', '/media/vendor_logo.png'), ('icon.png', '/addons/skin.hades/resources/hades.png')):
     if os.path.exists(f'{ART}/{f}'): put(K + rel, open(f'{ART}/{f}', 'rb').read())
 shutil.rmtree(D + '/brand', ignore_errors=True); os.rename(OUT, D + '/brand')
