@@ -1,10 +1,10 @@
 #!/bin/bash
 # Get everything and put it together in ~/.local/share/kodi-bc250. No root needed. Safe to run again: finished steps are skipped.
-# Needs: curl, tar, unsquashfs (squashfs-tools), unzip, bwrap (bubblewrap), python3. About 4 GB of space while it runs, 2.2 GB after.
+# Needs: curl, tar, unsquashfs (squashfs-tools), bwrap (bubblewrap), python3. About 4 GB of space while it runs, 2.2 GB after.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd); D=${KODI_BC250_DIR:-$HOME/.local/share/kodi-bc250}
 V=3.0.1; NEED=; [ "$(cat "$D/root.version" 2>/dev/null)" = $V ] || NEED=unsquashfs     # only to unpack
-for t in curl tar $NEED unzip bwrap python3 sha256sum; do command -v $t >/dev/null || { echo "missing: $t   (CachyOS: sudo pacman -S squashfs-tools unzip bubblewrap)"; exit 1; }; done
+for t in curl tar $NEED bwrap python3 sha256sum; do command -v $t >/dev/null || { echo "missing: $t   (CachyOS: sudo pacman -S squashfs-tools bubblewrap)"; exit 1; }; done
 mkdir -p "$D/download" "$D/storage/.kodi/addons" "$D/media"; cd "$D"
 get(){ # URL SHA256
   local f="download/${1##*/}"
@@ -17,20 +17,10 @@ if [ "$(cat root.version 2>/dev/null)" != $V ]; then
   echo "unpack LibreELEC Hades $V"; rm -rf root.new; S=$(tar tf download/$T | grep '/target/SYSTEM$'); tar xf download/$T -C download "$S"
   unsquashfs -q -n -no-xattrs -d root.new "download/$S" >/dev/null; rm -rf "download/${S%%/*}" root; mv root.new root; echo $V > root.version; rm -f download/$T
 fi
-addon(){ rm -rf "storage/.kodi/addons/$1"; unzip -qo "$2" -d storage/.kodi/addons; }
-P=1.17.13
-if ! grep -q "version=\"$P\"" storage/.kodi/addons/script.plexmod/addon.xml 2>/dev/null; then
-  get https://github.com/pannal/plex-for-kodi/releases/download/v$P/script.plexmod.zip 29548ee375ccbab83b8d152f61668e9804dedb0c4e03cde3f115b42729ba47ef
-  addon script.plexmod download/script.plexmod.zip; echo "Plex add-on $P"
-fi
-while read -r h f; do
-  id=${f%%-[0-9]*}; [ -d "storage/.kodi/addons/$id" ] && continue
-  get "https://mirrors.kodi.tv/addons/piers/$id/$f" "$h"; addon "$id" "download/$f"
-done < "$HERE/modules.sha256"
 python3 -I - "$D" <<'P'
 import sys, pathlib
 d = pathlib.Path(sys.argv[1]); m = (d / 'root/usr/share/kodi/system/addon-manifest.xml').read_text()
-ids = ['script.module.' + x for x in 'certifi chardet idna urllib3 requests six kodi-six'.split()] + ['script.plexmod']
+ids = sorted(p.parent.name for p in (d / 'storage/.kodi/addons').glob('*/addon.xml'))      # add-ons you put there yourself
 new = ''.join(f'  <addon optional="true">{a}</addon>\n' for a in ids if f'>{a}<' not in m)
 import re; m = re.sub(r'\s*<addon[^>]*>service\.libreelec\.settings</addon>', '', m)
 (d / 'addon-manifest.xml').write_text(m.replace('</addons>', new + '</addons>'))

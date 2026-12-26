@@ -27,7 +27,7 @@ box(){ exec bwrap --unshare-user --uid 0 --gid 0 --unshare-pid --unshare-ipc --u
   --chdir /storage "${CMD[@]}"; }
 [ "${PROBE:-}" = 1 ] && box
 # In this Kodi, Quit and Restart in the menu only write down what is wanted: on LibreELEC the system does the rest. Here this script does.
-# A normal end takes Kodi about 5 s; killing it instead leaves the Plex add-on thinking that it still runs.
+# A normal end takes Kodi about 5 s; killing it instead can leave add-ons thinking that they still run.
 LOG=$S/storage/.kodi/temp/kodi.log; W=$(mktemp -d); stop=0; set +e
 end(){ pkill -TERM -u "$(id -u)" -x kodi.bin; }
 trap 'stop=1; end' TERM INT HUP
