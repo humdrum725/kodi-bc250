@@ -13,7 +13,7 @@ dv=0; for c in /sys/class/drm/card*-*; do [ "$(cat "$c/status" 2>/dev/null)" = c
 [ $dv = 1 ] && ok "a display offers Dolby Vision" || hint "no connected display offers Dolby Vision"
 if pgrep -x 'kyty|kyty_emulator|kodi.bin' >/dev/null; then no "a Kyty game or Kodi is running: close it first"; fi
 [ "${1:-}" = --check ] && exit $bad
-[ $bad = 0 ] || { echo "Not started."; exit 1; }
+[ $bad = 0 ] || { echo "Not started."; [ -t 1 ] || notify-send "Kodi was not started" "Close the Kyty game or the Kodi that is running, or run start-kodi.sh --check" 2>/dev/null; exit 1; }
 : > "$S/args"; [ -n "${1:-}" ] && { [ -f "$S/media/$1" ] || { echo "no such file: $S/media/$1"; exit 1; }; echo "/var/media/media/$1" > "$S/args"; }
 SINK=$(pactl list short sinks 2>/dev/null | awk '/hdmi/{print $2; exit}')
 quit(){ trap - EXIT; systemctl stop $UNIT; [ -n "$SINK" ] && pactl suspend-sink "$SINK" 0; exit 0; }

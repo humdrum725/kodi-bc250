@@ -44,6 +44,8 @@ sudo ./install-system.sh                            # once
 `install-system.sh` adds a service that gives Kodi its own console, and a rule that lets your user start and stop this one service without a
 password. `sudo ./install-system.sh --remove` takes both away again.
 
+**From the desktop:** Kodi is in the app menu.
+
 **From Gaming Mode:** close Steam, run `./add-to-steam.py`, and start Steam again. Kodi is then in your library like a game. Leaving Kodi, or
 "Exit game" in Steam, should bring you back to Gaming Mode. **Not tested yet.**
 
@@ -53,7 +55,7 @@ password. `sudo ./install-system.sh --remove` takes both away again.
 - **Plex shows no pictures and plays nothing:** some routers drop the names of Plex servers at home (`*.plex.direct`). `install-system.sh` checks
   for that and, only if needed, has those names looked up at Quad9. This needs systemd-resolved.
 - **Films:** put them in `~/.local/share/kodi-bc250/media`, or make `media` a link to your film folder.
-- **Remove everything:** `sudo ./install-system.sh --remove`, then delete `~/.local/share/kodi-bc250`.
+- **Remove everything:** `sudo ./install-system.sh --remove`, then delete `~/.local/share/kodi-bc250` and `~/.local/share/applications/kodi-bc250.desktop`.
 
 Kodi runs as your user in a sandbox. It sees its own folder, your media folder (read-only), graphics, sound, input devices and the network,
 but not your home folder.
