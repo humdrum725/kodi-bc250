@@ -10,6 +10,8 @@ virt(){ readlink -f "/sys/class/input/$1" | grep -q /devices/virtual/; }
 free(){ local ok=0 i; for i in $(seq 20); do sleep 0.3; if [ -z "$("${0%/*}/kodi-bc250-drm" release | grep -v '^systemd-logind')" ]; then ok=$((ok+1)); [ $ok = 3 ] && return; else ok=0; fi; done; }
 case "${1:-}" in
 start)
+  # Two mode changes within seconds can leave a CH7218 adapter without a picture: give the screen 15 s since the last change by us
+  l=$(stat -c %Y /run/kodi-bc250.last 2>/dev/null || echo 0); w=$((l+15-$(date +%s))); [ $w -gt 0 ] && [ $w -le 15 ] && sleep $w
   fgconsole > $ST; chvt 9; free
   # Steam makes a virtual copy of each controller. Kodi gets the real one; the copy only if there is no real one.
   real=0; for e in /dev/input/event*; do n=${e##*/}; pad "$n" && ! virt "$n" && real=1; done
@@ -22,6 +24,7 @@ stop)
   setfacl -x "u:$U" /dev/input/event* 2>/dev/null
   free
   v=$(cat $ST 2>/dev/null); rm -f $ST; [[ $v =~ ^[0-9]+$ ]] || v=1
+  touch /run/kodi-bc250.last
   [ "$(fgconsole)" != 9 ] || chvt "$v";;                # someone may have switched away by hand already
 *) echo "usage: $0 start|stop USER"; exit 2;;
 esac
