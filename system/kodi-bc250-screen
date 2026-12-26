@@ -1,18 +1,20 @@
 #!/bin/bash
 # Root helper of kodi-bc250.service: gives Kodi the console and the controllers, and takes both back. Installed to /usr/local/lib/kodi-bc250.
-# usage: kodi-bc250-screen start|stop USER
+# usage: kodi-bc250-screen start|stop USER DIR     (back USER: used by its own timer)
 set -u; U=${2:?}; id -u "$U" >/dev/null || exit 1
-ST=/run/kodi-bc250.console; RULE=/run/udev/rules.d/99-kodi-bc250.rules
+ST=/run/kodi-bc250.console; HOLD=/run/kodi-bc250.hold; RULE=/run/udev/rules.d/99-kodi-bc250.rules
 pad(){ local k n; read -ra k 2>/dev/null < "/sys/class/input/$1/device/capabilities/key" || return 1; n=$((${#k[@]}-5))
   [ $n -ge 0 ] && [ $((16#${k[$n]} >> 48 & 1)) = 1 ]; }                       # BTN_SOUTH (0x130): a gamepad, not a mouse
 # made by a program such as Steam; Bluetooth devices are under /devices/virtual/misc/uhid and count as real
 virt(){ readlink -f "/sys/class/input/$1" | grep -q /devices/virtual/input/; }
 # After a console switch the desktop or gamescope can grab the display again; then the next one stays black. Until it is free 3 times in a row:
 free(){ local ok=0 i; for i in $(seq 20); do sleep 0.3; if [ -z "$("${0%/*}/kodi-bc250-drm" release | grep -v '^systemd-logind')" ]; then ok=$((ok+1)); [ $ok = 3 ] && return; else ok=0; fi; done; }
+gaming(){ local i; i=$(id -u "$U"); compgen -G "/sys/fs/cgroup/user.slice/user-$i.slice/user@$i.service/*/gamescope-session.service" >/dev/null; }     # the session, not a game in a window
 case "${1:-}" in
 start)
   # Two mode changes within seconds can leave a CH7218 adapter without a picture: give the screen 15 s since the last change by us
   l=$(stat -c %Y /run/kodi-bc250.last 2>/dev/null || echo 0); w=$((l+15-$(date +%s))); [ $w -gt 0 ] && [ $w -le 15 ] && sleep $w
+  systemctl stop kodi-bc250-hold.timer 2>/dev/null; rm -f $HOLD
   fgconsole > $ST; chvt 9; free
   # Steam makes a virtual copy of each controller. Kodi gets the real one; the copy only if there is no real one.
   real=0; for e in /dev/input/event*; do n=${e##*/}; pad "$n" && ! virt "$n" && real=1; done
@@ -26,6 +28,16 @@ stop)
   free
   v=$(cat $ST 2>/dev/null); rm -f $ST; [[ $v =~ ^[0-9]+$ ]] || v=1
   touch /run/kodi-bc250.last
-  [ "$(fgconsole)" != 9 ] || chvt "$v";;                # someone may have switched away by hand already
-*) echo "usage: $0 start|stop USER"; exit 2;;
+  [ "$(fgconsole)" = 9 ] || exit 0                       # someone may have switched away by hand already
+  # "Quit to Desktop" out of Gaming Mode: it would come back at its own refresh rate for two seconds, four mode changes in a row; a CH7218
+  # adapter with a receiver showed a scrambled picture after that. So this console stays until the desktop takes over, 25 s at most.
+  if [ -e "${3:-/nonexistent}/storage/.quit-to-desktop" ] && gaming; then
+    systemctl stop kodi-bc250-hold.timer 2>/dev/null
+    systemd-run -q --collect --unit=kodi-bc250-hold --on-active=25 --timer-property=AccuracySec=1 "$(readlink -f "$0")" back "$U" && echo "$v" > $HOLD && exit 0
+  fi
+  chvt "$v";;
+back)
+  v=$(cat $HOLD 2>/dev/null) || exit 0; rm -f $HOLD; [[ $v =~ ^[0-9]+$ ]] || v=1
+  [ "$(fgconsole)" != 9 ] || chvt "$v";;
+*) echo "usage: $0 start|stop USER DIR"; exit 2;;
 esac

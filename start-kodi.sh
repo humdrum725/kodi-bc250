@@ -42,7 +42,7 @@ to=; for f in desktop gamemode; do [ -e "$S/storage/.quit-to-$f" ] && to=$f; don
 here=desktop; systemctl --user is-active -q gamescope-session.target && here=gamemode
 echo "Kodi ended; session: $here, wanted: ${to:-no choice}" | systemd-cat -t kodi-bc250
 if [ -n "$to" ] && [ "$to" != "$here" ] && command -v steamos-session-select >/dev/null; then
-  for i in $(seq 20); do [ "$(cat /sys/class/tty/tty0/active)" != tty9 ] && break; sleep 0.5; done; sleep 2
+  [ -e /run/kodi-bc250.hold ] || for i in $(seq 20); do [ "$(cat /sys/class/tty/tty0/active)" != tty9 ] && break; sleep 0.5; done; [ -e /run/kodi-bc250.hold ] || sleep 2      # held: the old session stays hidden
   [ $to = desktop ] && m=plasma || m=gamescope
   # its own unit: Steam ends this script when it shuts down
   systemd-run --user --collect -q -E DISPLAY="${DISPLAY:-}" -E WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-}" -E XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" steamos-session-select $m \
