@@ -1,0 +1,15 @@
+[Unit]
+Description=Kodi for the BC-250 on its own console
+
+[Service]
+User=@USER@
+SupplementaryGroups=video render audio
+TTYPath=/dev/tty9
+StandardInput=tty-force
+StandardOutput=append:@DIR@/last-run.log
+StandardError=append:@DIR@/last-run.log
+ExecStartPre=+/usr/local/lib/kodi-bc250/kodi-bc250-screen start @USER@
+ExecStart=@DIR@/kodi-sandbox.sh --args-file
+ExecStopPost=+/usr/local/lib/kodi-bc250/kodi-bc250-screen stop @USER@
+KillMode=mixed
+TimeoutStopSec=15

@@ -8,8 +8,9 @@ no USB drive, no second system.
 
 | | Result |
 |---|---|
-| Hades look and Plex | Starts and works; the Plex add-on starts, sign-in not tested yet |
+| Hades look and Plex | Works. Signed in and played a film from a home server; one other film did not open, cause not known yet |
 | Dolby Vision, profile 8.1, 4K60 | Works. One 25 s clip: the TV switched to Dolby Vision, 5 of about 1,500 frames came late |
+| TV remote (HDMI-CEC) through the adapter and receiver | Works with the LG remote |
 | Dolby Atmos (DD+) and TrueHD passthrough | DD+ Atmos works: the receiver shows "Dolby Atmos - DD+". TrueHD: not tested with this build |
 
 ## What you need
@@ -35,15 +36,24 @@ checks every file against a fixed checksum, and puts them in `~/.local/share/kod
 ## Start
 
 ```bash
+sudo ./install-system.sh                            # once
 ~/.local/share/kodi-bc250/start-kodi.sh --check     # looks only
-sudo ~/.local/share/kodi-bc250/start-kodi.sh
+~/.local/share/kodi-bc250/start-kodi.sh             # no sudo
 ```
 
-- Your desktop keeps running and comes back when you leave Kodi. By hand: Ctrl+Alt+F1.
-- Close games and Gaming Mode first.
+`install-system.sh` adds a service that gives Kodi its own console, and a rule that lets your user start and stop this one service without a
+password. `sudo ./install-system.sh --remove` takes both away again.
+
+**From Gaming Mode:** close Steam, run `./add-to-steam.py`, and start Steam again. Kodi is then in your library like a game. Leaving Kodi, or
+"Exit game" in Steam, should bring you back to Gaming Mode. **Not tested yet.**
+
+- Your desktop or Gaming Mode keeps running behind Kodi. Back by hand: Ctrl+Alt+F1.
+- Close Kyty games first.
 - **Plex:** open the add-on and enter the code it shows at plex.tv/link.
-- **Films:** put them in `~/.local/share/kodi-bc250/media`, or start with `sudo MEDIA=/path/to/films .../start-kodi.sh`.
-- **Remove everything:** delete `~/.local/share/kodi-bc250`.
+- **Plex shows no pictures and plays nothing:** some routers drop the names of Plex servers at home (`*.plex.direct`). `install-system.sh` checks
+  for that and, only if needed, has those names looked up at Quad9. This needs systemd-resolved.
+- **Films:** put them in `~/.local/share/kodi-bc250/media`, or make `media` a link to your film folder.
+- **Remove everything:** `sudo ./install-system.sh --remove`, then delete `~/.local/share/kodi-bc250`.
 
 Kodi runs as your user in a sandbox. It sees its own folder, your media folder (read-only), graphics, sound, input devices and the network,
 but not your home folder.

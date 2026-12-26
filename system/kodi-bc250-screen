@@ -1,0 +1,24 @@
+#!/bin/bash
+# Root helper of kodi-bc250.service: gives Kodi the console and the controllers, and takes both back. Installed to /usr/local/lib/kodi-bc250.
+# usage: kodi-bc250-screen start|stop USER
+set -u; U=${2:?}; id -u "$U" >/dev/null || exit 1
+ST=/run/kodi-bc250.console; RULE=/run/udev/rules.d/99-kodi-bc250.rules
+pad(){ local k n; read -ra k 2>/dev/null < "/sys/class/input/$1/device/capabilities/key" || return 1; n=$((${#k[@]}-5))
+  [ $n -ge 0 ] && [ $((16#${k[$n]} >> 48 & 1)) = 1 ]; }                       # BTN_SOUTH (0x130): a gamepad, not a mouse
+virt(){ readlink -f "/sys/class/input/$1" | grep -q /devices/virtual/; }
+case "${1:-}" in
+start)
+  fgconsole > $ST; chvt 9; sleep 1
+  # Steam makes a virtual copy of each controller. Kodi gets the real one; the copy only if there is no real one.
+  real=0; for e in /dev/input/event*; do n=${e##*/}; pad "$n" && ! virt "$n" && real=1; done
+  for e in /dev/input/event*; do n=${e##*/}; [ $real = 1 ] && pad "$n" && virt "$n" && continue; setfacl -m "u:$U:rw" "$e"; done
+  mkdir -p "${RULE%/*}"     # controllers that connect later
+  echo "ACTION!=\"remove\", SUBSYSTEM==\"input\", KERNEL==\"event*\", DEVPATH!=\"/devices/virtual/*\", RUN+=\"/usr/bin/setfacl -m u:$U:rw \$env{DEVNAME}\"" > $RULE
+  udevadm control --reload;;
+stop)
+  rm -f $RULE; udevadm control --reload
+  setfacl -x "u:$U" /dev/input/event* 2>/dev/null
+  v=$(cat $ST 2>/dev/null); rm -f $ST; [[ $v =~ ^[0-9]+$ ]] || v=1
+  [ "$(fgconsole)" != 9 ] || chvt "$v";;                # someone may have switched away by hand already
+*) echo "usage: $0 start|stop USER"; exit 2;;
+esac

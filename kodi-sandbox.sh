@@ -4,6 +4,7 @@
 # "--probe CMD..." runs CMD in the sandbox instead of Kodi.
 set -eu
 S=$(cd "$(dirname "$0")" && pwd); ROOT=$S/root; MEDIA=${MEDIA:-$S/media}
+if [ "${1:-}" = --args-file ]; then mapfile -t A < <(cat "$S/args" 2>/dev/null); set -- "${A[@]}"; rm -f "$S/args"; fi    # from start-kodi.sh
 if [ "${1:-}" = --probe ]; then shift; CMD=("$@"); else
   CMD=(/bin/sh -c '/usr/lib/kodi/kodi-config; exec /usr/lib/kodi/kodi.bin --standalone -fs --audio-backend=alsa --windowing=gbm "$@"' kodi "$@"); fi
 SND=(); [ -d /dev/snd ] && SND=(--dev-bind /dev/snd /dev/snd)
