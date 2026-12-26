@@ -50,7 +50,7 @@ old = re.search(r'[ \t]*<item>\s*<label>\$LOCALIZE\[13012\]</label>\s*<onclick>Q
 if not old: sys.exit('power menu: Exit not found; made for another version?')
 T = '\t' * 5
 item = lambda label, to: f'{T}<item>\n{T}\t<label>{label}</label>\n{T}\t<onclick>RunScript(/storage/.quit-to.py,{to})</onclick>\n{T}</item>\n'
-s = s.replace(old[0], item('Quit to desktop', 'desktop') + (item('Quit to Steam Gaming Mode', 'gamemode') if shutil.which('steamos-session-select') else ''))
+s = s.replace(old[0], item('Quit to Desktop', 'desktop') + (item('Quit to Steam Gaming Mode', 'gamemode') if shutil.which('steamos-session-select') else ''))
 put(rel, s.encode())
 os.makedirs(D + '/storage', exist_ok=True)      # Kodi's own System.Exec leaves nothing behind here, so a script writes the note and then ends Kodi
 open(D + '/storage/.quit-to.py', 'w').write("import sys, xbmc\nopen('/storage/.quit-to-' + sys.argv[1], 'w').close()\nxbmc.executebuiltin('Quit()')\n")

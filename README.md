@@ -50,7 +50,7 @@ password. `sudo ./install-system.sh --remove` takes both away again.
 **From Gaming Mode:** close Steam, run `./add-to-steam.py`, and start Steam again. Kodi is then in your library like a game. "Exit game" in Steam
 ends Kodi and should bring you back to Gaming Mode. **Not tested yet.**
 
-**Leaving Kodi:** the power menu has "Quit to desktop" and "Quit to Steam Gaming Mode", wherever you started it from. Choosing the other one
+**Leaving Kodi:** the power menu has "Quit to Desktop" and "Quit to Steam Gaming Mode", wherever you started it from. Choosing the other one
 switches the session, which closes the programs that are open there. The second entry is only there if your system has `steamos-session-select`
 (run `rebrand.py` again if you install it later). Power off, reboot and sleep are not in this menu: use the PC's own.
 
