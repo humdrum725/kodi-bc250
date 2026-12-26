@@ -1,0 +1,25 @@
+#!/usr/bin/python3 -I
+"""Root helper: a compositor in the background can end up holding the display (DRM master) after a console switch: when nobody holds it,
+the next program that opens the card gets it. This lists the holders, or lets go for the ones in the background.
+usage: kodi-bc250-drm list | release      (release leaves the login manager alone: it hands the display over properly)"""
+import ctypes, fcntl, glob, os, re, sys
+libc = ctypes.CDLL(None, use_errno=True); DROP = 0x641f                    # DRM_IOCTL_DROP_MASTER
+def holders():
+    for f in glob.glob('/sys/kernel/debug/dri/*/clients'):
+        if not os.path.basename(os.path.dirname(f)).count(':'): continue
+        for l in open(f):
+            m = re.match(r'\s*(.+?)\s+(\d+)\s+(\d+)\s+y\s+[yn]\s+.*\s(\d+)\s*$', l)
+            if m: yield m[1], int(m[2]), m[4]
+def release(pid, client):
+    for p in glob.glob(f'/proc/{pid}/fdinfo/*'):
+        try: hit = re.search(rf'^drm-client-id:\s*{client}$', open(p).read(), re.M)
+        except OSError: continue
+        if hit:
+            pfd = os.pidfd_open(pid); fd = libc.syscall(438, pfd, int(os.path.basename(p)), 0)     # pidfd_getfd: the same open file
+            if fd < 0: return os.strerror(ctypes.get_errno())
+            try: fcntl.ioctl(fd, DROP); return 'released'
+            except OSError as e: return str(e)
+            finally: os.close(fd); os.close(pfd)
+    return 'not found'
+for name, pid, client in list(holders()):
+    print(name, pid, 'client', client, 'holds the display', end=''); print(':', release(pid, client) if sys.argv[1:2] == ['release'] and name != 'systemd-logind' else '-')
