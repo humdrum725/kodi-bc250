@@ -21,5 +21,16 @@ trap quit EXIT INT TERM HUP                              # "Exit game" in Steam 
 [ -n "$SINK" ] && pactl suspend-sink "$SINK" 1           # the sound system lets go of HDMI, so Kodi can pass Atmos through
 # Steam sets library paths for games that would confuse the system's own tools
 unset LD_PRELOAD LD_LIBRARY_PATH
+rm -f "$S"/storage/.quit-to-*
 systemctl start $UNIT || { echo "Kodi did not start, see $S/last-run.log"; exit 1; }
 while systemctl is-active -q $UNIT; do sleep 1 & wait $!; done
+# "Quit to ..." in Kodi's power menu: the session that Kodi was started from is back now; switch if the other one was chosen
+to=; for f in desktop gamemode; do [ -e "$S/storage/.quit-to-$f" ] && to=$f; done; rm -f "$S"/storage/.quit-to-*
+here=desktop; systemctl --user is-active -q gamescope-session.target && here=gamemode
+if [ -n "$to" ] && [ "$to" != "$here" ] && command -v steamos-session-select >/dev/null; then
+  for i in $(seq 20); do [ "$(cat /sys/class/tty/tty0/active)" != tty9 ] && break; sleep 0.5; done; sleep 2
+  [ $to = desktop ] && m=plasma || m=gamescope
+  # its own unit: Steam ends this script when it shuts down
+  systemd-run --user --collect -q -E DISPLAY="${DISPLAY:-}" -E WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-}" -E XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" steamos-session-select $m \
+    || notify-send "Could not switch" "Use the Steam or desktop menu instead" 2>/dev/null
+fi

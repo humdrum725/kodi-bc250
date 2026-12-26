@@ -20,7 +20,7 @@ def po(text):                                              # only the texts, not
         if l.startswith(('msgid', 'msgstr', '"')): block.append(l)
         else: flush(); out.append(l)
     flush(); return ''.join(out)
-for base in (K + '/addons/resource.language.en_gb', K + '/addons/skin.hades', K + '/system/language-overlay'):
+for base in (K + '/addons/resource.language.en_gb', K + '/addons/skin.hades', K + '/addons/skin.estuary', K + '/system/language-overlay'):
     for d, _, files in os.walk(ROOT + base):
         for f in files:
             if f == 'strings.po':
@@ -40,6 +40,18 @@ for f in sorted(os.listdir(ROOT + X)):
     s = open(f'{ROOT}{X}/{f}', encoding='utf-8').read()
     t = re.sub(r'(<label2?>)([^<$]*)(</label2?>)', lambda m: m[1] + WORD.sub(NAME, m[2]) + m[3], s)
     if t != s: put(f'{X}/{f}', t.encode()); n += 1
+# power off, reboot and sleep belong to the PC's own menu: Kodi can't do them from its sandbox, so they are not offered
+rel = X + '/DialogButtonMenu.xml'; s = open((OUT if os.path.exists(OUT + rel) else ROOT) + rel, encoding='utf-8').read()
+for c in ('Powerdown()', 'AlarmClock(shutdowntimer,Shutdown())', 'Suspend()', 'Hibernate()', 'Reset()', 'RebootToWindows'):
+    if s.count(f'<onclick>{c}</onclick>') != 1: sys.exit(f'power menu: {c} not found; made for another version?')
+    s = s.replace(f'<onclick>{c}</onclick>', f'<onclick>{c}</onclick>\n\t\t\t\t\t\t<visible>false</visible>')
+# Exit becomes a choice; start-kodi.sh reads the note after Kodi has ended. No Gaming Mode on this PC: only the first one
+old = re.search(r'[ \t]*<item>\s*<label>\$LOCALIZE\[13012\]</label>\s*<onclick>Quit\(\)</onclick>\s*<visible>System.ShowExitButton</visible>\s*</item>\n', s)
+if not old: sys.exit('power menu: Exit not found; made for another version?')
+T = '\t' * 5
+item = lambda label, to: f'{T}<item>\n{T}\t<label>{label}</label>\n{T}\t<onclick>System.Exec(/bin/touch /storage/.quit-to-{to})</onclick>\n{T}\t<onclick>Quit()</onclick>\n{T}</item>\n'
+s = s.replace(old[0], item('Quit to desktop', 'desktop') + (item('Quit to Steam Gaming Mode', 'gamemode') if shutil.which('steamos-session-select') else ''))
+put(rel, s.encode())
 for f, rel in (('splash.jpg', '/media/splash.jpg'), ('about.png', '/media/about/hades.png'), ('vendor.png', '/media/vendor_logo.png'), ('icon.png', '/addons/skin.hades/resources/hades.png')):
     if os.path.exists(f'{ART}/{f}'): put(K + rel, open(f'{ART}/{f}', 'rb').read())
 shutil.rmtree(D + '/brand', ignore_errors=True); os.rename(OUT, D + '/brand')
