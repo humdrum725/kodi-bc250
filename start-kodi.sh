@@ -15,15 +15,25 @@ if pgrep -x 'kyty|kyty_emulator|kodi.bin' >/dev/null; then no "a Kyty game or Ko
 [ "${1:-}" = --check ] && exit $bad
 [ $bad = 0 ] || { echo "Not started."; [ -t 1 ] || notify-send "Kodi was not started" "Close the Kyty game or the Kodi that is running, or run start-kodi.sh --check" 2>/dev/null; exit 1; }
 : > "$S/args"; [ -n "${1:-}" ] && { [ -f "$S/media/$1" ] || { echo "no such file: $S/media/$1"; exit 1; }; echo "/var/media/media/$1" > "$S/args"; }
-SINK=$(pactl list short sinks 2>/dev/null | awk '/hdmi/{print $2; exit}')
-quit(){ trap - EXIT; systemctl stop $UNIT; [ -n "$SINK" ] && pactl suspend-sink "$SINK" 0; exit 0; }
-trap quit EXIT INT TERM HUP                              # "Exit game" in Steam ends this script, and Kodi with it
-[ -n "$SINK" ] && pactl suspend-sink "$SINK" 1           # the sound system lets go of HDMI, so Kodi can pass Atmos through
 # Steam sets library paths for games that would confuse the system's own tools
 unset LD_PRELOAD LD_LIBRARY_PATH
+# Kodi needs the HDMI sound output for itself, to pass Atmos through. Steam's or the desktop's sound can hold it or take it back
+# (also while a film is paused), so reserve the card: the sound system lets go of it until Kodi has ended, or this script is gone.
+SINK=$(pactl list short sinks 2>/dev/null | awk '/hdmi/{print $2; exit}'); HOLD=
+CARD=$(LC_ALL=C pactl list sinks 2>/dev/null | awk -v s="$SINK" '$1=="Name:"{f=($2==s)} f&&$1=="alsa.card"{gsub(/"/,"",$3); print $3; exit}')
+sound_back(){ if [ -n "$HOLD" ]; then kill "$HOLD" 2>/dev/null; elif [ -n "$SINK" ]; then pactl suspend-sink "$SINK" 0; fi; HOLD=; SINK=; }
+quit(){ trap - EXIT; systemctl stop $UNIT; sound_back; exit 0; }
+trap quit EXIT INT TERM HUP                              # "Exit game" in Steam ends this script, and Kodi with it
+if [ -n "$CARD" ] && command -v pw-reserve >/dev/null; then
+  pw-reserve -n "Audio$CARD" -a "Kodi BC-250" -r -p 1000 >/dev/null 2>&1 & HOLD=$!
+  for i in $(seq 25); do sleep 0.2; pactl list short sinks 2>/dev/null | grep -qF "$SINK" || break; done
+  kill -0 "$HOLD" 2>/dev/null || HOLD=
+fi
+[ -z "$HOLD" ] && [ -n "$SINK" ] && pactl suspend-sink "$SINK" 1
 rm -f "$S"/storage/.quit-to-*
 systemctl start $UNIT || { echo "Kodi did not start, see $S/last-run.log"; exit 1; }
 while systemctl is-active -q $UNIT; do sleep 1 & wait $!; done
+sound_back
 # "Quit to ..." in Kodi's power menu: the session that Kodi was started from is back now; switch if the other one was chosen
 to=; for f in desktop gamemode; do [ -e "$S/storage/.quit-to-$f" ] && to=$f; done; rm -f "$S"/storage/.quit-to-*
 here=desktop; systemctl --user is-active -q gamescope-session.target && here=gamemode
