@@ -6,6 +6,6 @@
     <summary lang="en_GB">Brings passed-through sound back after a pause</summary>
     <description lang="en_GB">Some receivers stay silent when Dolby or DTS sound that is passed through resumes after a pause, although they still show the format. This lets go of the sound output during the pause and opens it again on resume.</description>
     <platform>linux</platform>
-    <license>GPL-2.0-or-later</license>
+    <license>MIT</license>
   </extension>
 </addon>
