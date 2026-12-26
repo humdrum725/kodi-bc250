@@ -17,6 +17,7 @@ if [ "$(cat root.version 2>/dev/null)" != $V ]; then
   echo "unpack LibreELEC Hades $V"; rm -rf root.new; S=$(tar tf download/$T | grep '/target/SYSTEM$'); tar xf download/$T -C download "$S"
   unsquashfs -q -n -no-xattrs -d root.new "download/$S" >/dev/null; rm -rf "download/${S%%/*}" root; mv root.new root; echo $V > root.version; rm -f download/$T
 fi
+A=storage/.kodi/addons/service.kodi-bc250; mkdir -p "$A"; cp "$HERE"/addon/* "$A/"      # sound after a pause
 python3 -I - "$D" <<'P'
 import sys, pathlib
 d = pathlib.Path(sys.argv[1]); m = (d / 'root/usr/share/kodi/system/addon-manifest.xml').read_text()
