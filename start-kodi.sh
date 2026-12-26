@@ -17,11 +17,15 @@ if pgrep -x 'kyty|kyty_emulator|gamescope|gamescope-wl|kodi.bin' >/dev/null; the
 [ "$(id -u)" = 0 ] || { echo "Needs sudo (to switch the console)."; exit 1; }
 args=(); [ -n "${1:-}" ] && { [ -f "$S/media/$1" ] || { echo "no such file: $S/media/$1"; exit 1; }; args=("/var/media/media/$1"); }
 back=$(fgconsole); ev=(); for e in /dev/input/event*; do ev+=("$e"); done
+# Controllers that connect while Kodi runs get access through this rule, which goes away with Kodi.
+RULE=/run/udev/rules.d/99-kodi-bc250.rules; mkdir -p "${RULE%/*}"
+echo "ACTION!=\"remove\", SUBSYSTEM==\"input\", KERNEL==\"event*\", RUN+=\"/usr/bin/setfacl -m u:$U:rw \$env{DEVNAME}\"" > "$RULE"; udevadm control --reload
 lim=(); [ -n "${MINUTES:-}" ] && lim=(-p "RuntimeMaxSec=$((MINUTES*60))")
 # Everything that must be undone is in the stop steps, so it also runs if this terminal goes away.
 exec systemd-run --unit=$UNIT --collect -p User="$U" -p SupplementaryGroups="video render audio" \
   -p TTYPath=/dev/tty9 -p StandardInput=tty-force -p StandardOutput=append:"$S/last-run.log" -p StandardError=append:"$S/last-run.log" \
   "${lim[@]}" -p TimeoutStopSec=15 -p KillMode=mixed \
   -p ExecStartPre="+/usr/bin/chvt 9" -p ExecStartPre="+/usr/bin/sleep 1" -p ExecStartPre="+/usr/bin/setfacl -m u:$U:rw ${ev[*]}" \
-  -p ExecStopPost="+-/usr/bin/setfacl -x u:$U ${ev[*]}" -p ExecStopPost="+/usr/bin/chvt $back" \
+  -p ExecStopPost="+-/usr/bin/rm -f $RULE" -p ExecStopPost="+-/usr/bin/udevadm control --reload" \
+  -p ExecStopPost="+-/bin/sh -c '/usr/bin/setfacl -x u:$U /dev/input/event*'" -p ExecStopPost="+/usr/bin/chvt $back" \
   "$S/kodi-sandbox.sh" "${args[@]}"
