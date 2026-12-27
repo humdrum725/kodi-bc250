@@ -19,14 +19,14 @@ things to break or change, and please [report](../../issues) what you see. The n
 | For | You need |
 |---|---|
 | Kodi, HDR10, sound | CachyOS or another recent Linux, about 4 GB of free space, `squashfs-tools` and `bubblewrap` |
-| Dolby Vision | [MastaG's BC-250 kernel](https://github.com/MastaG/linux-cachyos-bc250) with the Dolby Vision patch [KERNEL PR] and `amdgpu.dv_pcon=1` on the kernel command line |
+| Dolby Vision | [MastaG's BC-250 kernel](https://github.com/MastaG/linux-cachyos-bc250) with the Dolby Vision patch ([pull request 52](https://github.com/MastaG/linux-cachyos-bc250/pull/52)) and `amdgpu.dv_pcon=1` on the kernel command line |
 | Dolby Vision through a UGREEN DP-to-HDMI 2.1 adapter | My adapter firmware [07.00.04](https://github.com/humdrum725/bc250-ugreen-ch7218-firmware). My older releases block the Dolby Vision label |
 
 ## Install
 
 ```bash
 sudo pacman -S squashfs-tools bubblewrap
-git clone [REPO URL]
+git clone https://github.com/humdrum725/kodi-bc250.git
 cd kodi-bc250
 ./setup.sh
 ```
