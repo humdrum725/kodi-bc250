@@ -26,6 +26,7 @@ stop)
   rm -f $RULE; udevadm control --reload
   setfacl -x "u:$U" /dev/input/event* 2>/dev/null
   free
+  "${0%/*}/kodi-bc250-drm" reset                         # after a crash in a Dolby Vision film the screen would stay black
   v=$(cat $ST 2>/dev/null); rm -f $ST; [[ $v =~ ^[0-9]+$ ]] || v=1
   touch /run/kodi-bc250.last
   [ "$(fgconsole)" = 9 ] || exit 0                       # someone may have switched away by hand already
