@@ -47,8 +47,9 @@ password. `sudo ./install-system.sh --remove` takes both away again.
 
 **From the desktop:** Kodi is in the app menu.
 
-**From Gaming Mode:** close Steam, run `./add-to-steam.py`, and start Steam again. Kodi is then in your library like a game. "Exit game" in Steam
-ends Kodi and should bring you back to Gaming Mode. **Not tested yet.**
+**From Gaming Mode:** close Steam, run `./add-to-steam.py`, and start Steam again. Kodi is then in your library like a game. Starting it there
+and leaving with "Quit to Desktop" works, also after a Dolby Vision film. "Exit game" in Steam should end Kodi and bring you back to Gaming Mode;
+**that one is not tested yet.**
 
 **Leaving Kodi:** the power menu has "Quit to Desktop" and "Quit to Steam Gaming Mode", wherever you started it from. Choosing the other one
 switches the session, which closes the programs that are open there. The second entry is only there if your system has `steamos-session-select`
