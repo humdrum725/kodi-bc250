@@ -73,6 +73,8 @@ but not your home folder.
 
 - **Steam is paused while Kodi is open, and so are its downloads.** Steam reads the controller directly, so your buttons would also move
   around in its hidden menu and could close Kodi. Steam continues as soon as Kodi closes.
+- **Height sound for games:** if the `bc250-atmos` package is switched on, it is stopped while Kodi is open, because Kodi needs the HDMI
+  output for itself to pass Atmos through. It comes back when Kodi closes, also after a crash.
 - **Atmos after a pause:** the sound comes back about a second after the picture. My Denon stayed silent after a pause until Kodi
   opened the sound output again, so a small helper (`addon/`) lets go of the output during a pause and opens it again on resume.
 - **The TV goes black for a few seconds** when Kodi starts or ends, because Kodi takes over the screen and sets its own picture mode.
