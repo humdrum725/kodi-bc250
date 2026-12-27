@@ -26,6 +26,9 @@ stop)
   rm -f $RULE; udevadm control --reload
   setfacl -x "u:$U" /dev/input/event* 2>/dev/null
   free
+  # After a crash in a Dolby Vision film the screen would stay black. The wait is for the TV: straight from Dolby Vision to the 4K120 of
+  # Gaming Mode, an LG B4 behind a receiver once found no signal.
+  if "${0%/*}/kodi-bc250-drm" reset | tee /dev/stderr | grep -q 'turned off'; then sleep 8; fi
   v=$(cat $ST 2>/dev/null); rm -f $ST; [[ $v =~ ^[0-9]+$ ]] || v=1
   touch /run/kodi-bc250.last
   [ "$(fgconsole)" = 9 ] || exit 0                       # someone may have switched away by hand already

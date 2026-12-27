@@ -1,8 +1,11 @@
 #!/usr/bin/python3 -I
 """Root helper: a compositor in the background can end up holding the display (DRM master) after a console switch: when nobody holds it,
 the next program that opens the card gets it. This lists the holders, or lets go for the ones in the background.
-usage: kodi-bc250-drm list | release      (release leaves the login manager alone: it hands the display over properly)"""
-import ctypes, fcntl, glob, os, re, sys
+usage: kodi-bc250-drm list | release      (release leaves the login manager alone: it hands the display over properly)
+       kodi-bc250-drm left | reset        left: Dolby Vision settings that are still on; reset: turn them off
+A Kodi that crashed in a Dolby Vision film leaves the Dolby Vision signal on. The desktop and gamescope do not know that setting, the kernel
+refuses their pictures with it, and the screen stays black. So kodi-bc250-screen runs reset before it gives the console back."""
+import ctypes, fcntl, glob, os, re, struct, sys
 libc = ctypes.CDLL(None, use_errno=True); DROP = 0x641f                    # DRM_IOCTL_DROP_MASTER
 def holders():
     for f in glob.glob('/sys/kernel/debug/dri/*/clients'):
@@ -21,5 +24,34 @@ def release(pid, client):
             except OSError as e: return str(e)
             finally: os.close(fd); os.close(pfd)
     return 'not found'
+def ask(fd, nr, data, way=3):
+    b = bytearray(data); fcntl.ioctl(fd, way << 30 | len(b) << 16 | 0x6400 | nr, b); return b
+def left_on(card, turn_off):
+    fd = os.open(card, os.O_RDWR | os.O_CLOEXEC)
+    try:
+        ask(fd, 0x0d, struct.pack('QQ', 3, 1), 1)                           # show the atomic properties
+        n = struct.unpack_from('4I', ask(fd, 0xa0, bytes(64)), 32)[2]; ids = (ctypes.c_uint32 * n)()
+        ask(fd, 0xa0, struct.pack('4Q8I', 0, 0, ctypes.addressof(ids), 0, 0, 0, n, *[0] * 5))
+        for con in ids:
+            n = struct.unpack_from('I', ask(fd, 0xb9, struct.pack('QQ4I', 0, 0, 0, con, 0xc0c0c0c0, 0)), 16)[0]
+            pid = (ctypes.c_uint32 * n)(); val = (ctypes.c_uint64 * n)()
+            ask(fd, 0xb9, struct.pack('QQ4I', ctypes.addressof(pid), ctypes.addressof(val), n, con, 0xc0c0c0c0, 0))
+            have = {}
+            for p, v in zip(pid, val):
+                r = ask(fd, 0xaa, struct.pack('QQII32sII', 0, 0, p, 0, b'', 0, 0)); have[r[24:56].split(b'\0')[0].decode()] = (p, v)
+            on = [k for k in ('DVBRIDGE_DV_STANDARD_LAB', 'BC250_HDR10PLUS_VSIF') if have.get(k, (0, 0))[1]]
+            if not on: continue
+            print(f'{card} connector {con}: still on: {", ".join(on)}')
+            if not turn_off: continue
+            new = [(have[k][0], 0) for k in on] + ([(have['max bpc'][0], 16)] if 'max bpc' in have else [])      # Kodi lowers it to 8 for Dolby Vision
+            o = ctypes.c_uint32(con); c = ctypes.c_uint32(len(new)); q = (ctypes.c_uint32 * len(new))(*[x[0] for x in new]); w = (ctypes.c_uint64 * len(new))(*[x[1] for x in new])
+            ask(fd, 0xbc, struct.pack('II6Q', 0x400, 1, *[ctypes.addressof(x) for x in (o, c, q, w)], 0, 0)); print('  turned off')
+    finally: os.close(fd)
+if sys.argv[1:2] in (['left'], ['reset']):
+    bad = 0
+    for card in sorted(glob.glob('/dev/dri/card*')):
+        try: left_on(card, sys.argv[1] == 'reset')
+        except OSError as e: print(card, e); bad = 1
+    sys.exit(bad)
 for name, pid, client in list(holders()):
     print(name, pid, 'client', client, 'holds the display', end=''); print(':', release(pid, client) if sys.argv[1:2] == ['release'] and name != 'systemd-logind' else '-')
