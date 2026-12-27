@@ -10,7 +10,7 @@ things to break or change, and please [report](../../issues) what you see. The n
 | | Result |
 |---|---|
 | Hades look | Works |
-| Dolby Vision, profile 8.1, 4K60 | Works. One 25 s clip: the TV switched to Dolby Vision, 5 of about 1,500 frames came late |
+| Dolby Vision, profile 8.1, 4K60 | Works. The TV switches to its Dolby Vision mode, with Atmos sound at the same time. In one 25 s clip, 5 of about 1,500 frames came late |
 | TV remote (HDMI-CEC) through the adapter and receiver | Works with the LG remote |
 | Dolby Atmos (DD+) and TrueHD passthrough | DD+ Atmos works: the receiver shows "Dolby Atmos - DD+". TrueHD Atmos works too: "Dolby Atmos - TrueHD". DTS-HD MA is sent as it is; what the receiver showed was not noted |
 
